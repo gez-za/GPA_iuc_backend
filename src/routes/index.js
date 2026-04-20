@@ -34,9 +34,9 @@ router.post(
 
 /**
  * @route   POST /api/v1/auth/login
- * @desc    Connexion via Firebase ID Token
+ * @desc    Connexion via email/mot de passe
  * @access  Public
- * @body    { idToken }
+ * @body    { email, password }
  */
 router.post(
     "/login",
@@ -49,7 +49,7 @@ router.post(
  * @route   GET /api/v1/auth/me
  * @desc    Profil de l'utilisateur connecté
  * @access  Privé (nécessite token valide)
- * @header  Authorization: Bearer <idToken>
+ * @header  Authorization: Bearer <jwt>
  */
 router.get(
     "/me",

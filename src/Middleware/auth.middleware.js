@@ -1,9 +1,9 @@
-const { firebaseAuth } = require("../Config/firebase");
+const authService = require("../Service/auth.service");
 const usersService = require("../Service/users.service");
 const { sendError } = require("../Utils/apiResponse");
 const logger = require("../Utils/logger");
 
-const verifyFirebaseToken = async (req, res, next) => {
+const verifyAccessToken = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
@@ -15,25 +15,8 @@ const verifyFirebaseToken = async (req, res, next) => {
       );
     }
 
-    const idToken = authHeader.split("Bearer ")[1];
-
-    let decodedToken;
-    try {
-      decodedToken = await firebaseAuth.verifyIdToken(idToken, true);
-    } catch (tokenError) {
-      logger.warn(`[Middleware] Token invalide : ${tokenError.code}`);
-      const messages = {
-        "auth/id-token-expired": "Session expirée. Veuillez vous reconnecter.",
-        "auth/id-token-revoked": "Session révoquée. Veuillez vous reconnecter.",
-        "auth/invalid-id-token": "Token invalide.",
-        "auth/user-disabled": "Compte désactivé.",
-      };
-      return sendError(
-          res,
-          401,
-          messages[tokenError.code] || "Token d'authentification invalide."
-      );
-    }
+    const token = authHeader.split("Bearer ")[1];
+    const decodedToken = authService.verifyAccessToken(token);
 
     const user = await usersService.getUserByUid(decodedToken.uid);
     if (!user) {
@@ -58,7 +41,7 @@ const verifyFirebaseToken = async (req, res, next) => {
     next();
   } catch (error) {
     logger.error(`[Middleware] Erreur inattendue : ${error.message}`);
-    return sendError(res, 500, "Erreur interne du serveur.");
+    return sendError(res, error.statusCode || 500, error.message);
   }
 };
 
@@ -94,6 +77,6 @@ const authorize = (...roles) => {
   };
 };
 
-const protect = verifyFirebaseToken;
+const protect = verifyAccessToken;
 
-module.exports = { verifyFirebaseToken, protect, authorize };
+module.exports = { verifyAccessToken, protect, authorize };

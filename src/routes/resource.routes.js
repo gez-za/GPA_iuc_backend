@@ -1,12 +1,12 @@
 const express = require("express");
 const entityService = require("../Service/entity.service");
 const { sendSuccess, sendError } = require("../Utils/apiResponse");
-const { verifyFirebaseToken } = require("../Middleware/auth.middleware");
+const { verifyAccessToken } = require("../Middleware/auth.middleware");
 
 const createResourceRouter = (entityName) => {
   const router = express.Router();
 
-  router.use(verifyFirebaseToken);
+  router.use(verifyAccessToken);
 
   router.get("/", async (req, res) => {
     try {

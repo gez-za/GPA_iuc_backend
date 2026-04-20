@@ -7,8 +7,8 @@ const logger = require("../Utils/logger");
 const VALID_ROLES = Object.freeze([
   "admin",
   "resp_atelier",
+  "chef chauffeur",
   "directeur",
-  "caisse",
   "chauffeur",
 ]);
 

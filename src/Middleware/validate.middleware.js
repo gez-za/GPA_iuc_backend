@@ -67,14 +67,21 @@ const registerValidationRules = [
 ];
 
 /**
- * Règles de validation pour la connexion via token.
+ * Règles de validation pour la connexion.
  */
 const loginValidationRules = [
-  body("idToken")
-      .notEmpty()
-      .withMessage("Le token d'authentification est obligatoire.")
-      .isString()
-      .withMessage("Format de token invalide."),
+  body("email")
+    .trim()
+    .notEmpty()
+    .withMessage("L'email est obligatoire.")
+    .isEmail()
+    .withMessage("L'adresse email est invalide.")
+    .normalizeEmail(),
+  body("password")
+    .notEmpty()
+    .withMessage("Le mot de passe est obligatoire.")
+    .isString()
+    .withMessage("Format de mot de passe invalide."),
 ];
 
 module.exports = {

@@ -19,8 +19,6 @@ require("dotenv").config();
 const app = require("./src/app");
 const logger = require("./src/Utils/logger");
 
-require("./src/Config/firebase");
-
 const PORT = process.env.PORT || 5000;
 const NODE_ENV = process.env.NODE_ENV || "development";
 

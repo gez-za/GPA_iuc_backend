@@ -24,11 +24,11 @@ const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    const newUser = await authService.registerUser({ name, email, password });
+    const { user, token } = await authService.registerUser({ name, email, password });
 
     logger.info(`[AuthController] Inscription réussie : ${email}`);
 
-    return sendSuccess(res, 201, "Compte créé avec succès.", { user: newUser });
+    return sendSuccess(res, 201, "Compte créé avec succès.", { user, token });
   } catch (error) {
     logger.error(`[AuthController] Erreur register : ${error.message}`);
     const statusCode = error.statusCode || 500;
@@ -38,23 +38,22 @@ const register = async (req, res) => {
 
 /**
  * POST /api/v1/auth/login
- * Connexion via Firebase ID Token.
+ * Connexion email + mot de passe.
  *
- * Body : { idToken }
- * Flux : Flutter login → Firebase ID Token → envoyé ici → vérification → profil
+ * Body : { email, password }
  *
  * @param {import('express').Request} req
  * @param {import('express').Response} res
  */
 const login = async (req, res) => {
   try {
-    const { idToken } = req.body;
+    const { email, password } = req.body;
 
-    const user = await authService.loginWithToken(idToken);
+    const { user, token } = await authService.loginWithPassword({ email, password });
 
     logger.info(`[AuthController] Login réussi : ${user.email}`);
 
-    return sendSuccess(res, 200, "Connexion réussie.", { user });
+    return sendSuccess(res, 200, "Connexion réussie.", { user, token });
   } catch (error) {
     logger.error(`[AuthController] Erreur login : ${error.message}`);
     const statusCode = error.statusCode || 401;
