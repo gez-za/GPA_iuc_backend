@@ -1,0 +1,85 @@
+CREATE TABLE IF NOT EXISTS users (
+  uid TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  role TEXT NOT NULL DEFAULT 'chauffeur',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS profiles (
+  id BIGSERIAL PRIMARY KEY,
+  user_uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+  phone TEXT,
+  address TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS vehicules (
+  id BIGSERIAL PRIMARY KEY,
+  immatriculation TEXT UNIQUE,
+  marque TEXT,
+  modele TEXT,
+  statut TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pannes (
+  id BIGSERIAL PRIMARY KEY,
+  vehicule_id BIGINT REFERENCES vehicules(id) ON DELETE SET NULL,
+  description TEXT,
+  statut TEXT,
+  declared_by_uid TEXT REFERENCES users(uid) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS ordres_travail (
+  id BIGSERIAL PRIMARY KEY,
+  panne_id BIGINT REFERENCES pannes(id) ON DELETE SET NULL,
+  technicien_id BIGINT,
+  statut TEXT,
+  details TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS demandes_carburant (
+  id BIGSERIAL PRIMARY KEY,
+  chauffeur_id BIGINT,
+  vehicule_id BIGINT REFERENCES vehicules(id) ON DELETE SET NULL,
+  quantite NUMERIC(10, 2),
+  statut TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id BIGSERIAL PRIMARY KEY,
+  user_uid TEXT REFERENCES users(uid) ON DELETE CASCADE,
+  title TEXT,
+  message TEXT,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS techniciens (
+  id BIGSERIAL PRIMARY KEY,
+  user_uid TEXT UNIQUE REFERENCES users(uid) ON DELETE CASCADE,
+  specialite TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS chauffeurs (
+  id BIGSERIAL PRIMARY KEY,
+  user_uid TEXT UNIQUE REFERENCES users(uid) ON DELETE CASCADE,
+  permis_numero TEXT,
+  permis_expiration DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
