@@ -1,60 +1,50 @@
-/**
- * ============================================================
- * AutoPark IUC - Routes d'authentification
- * ============================================================
- * Définition des endpoints Auth avec validation et middleware.
- *
- * Préfixe : /api/v1/auth (configuré dans server.js)
- */
-
 const express = require("express");
 const router = express.Router();
 
+// Imports des contrôleurs et middlewares
 const authController = require("../Controllers/auth.controller");
+const profileController = require("../Controllers/profile.controller");
 const { protect } = require("../Middleware/auth.middleware");
+const upload = require("../Middleware/upload.middleware");
 const {
     registerValidationRules,
     loginValidationRules,
     validate,
 } = require("../Middleware/validate.middleware");
 
-/**
- * @route   POST /api/v1/auth/register
- * @desc    Inscription d'un nouvel utilisateur
- * @access  Public
- * @body    { name, email, password, confirmPassword }
- */
-
-router.post(
-    "/register",
-    registerValidationRules, // 1. Validation des données
-    validate,                // 2. Vérification et rejet si invalide
-    authController.register  // 3. Traitement
-);
+// Import de la fabrique de routes de ressources
+const { createResourceRouter } = require("./resource.routes");
 
 /**
- * @route   POST /api/v1/auth/login
- * @desc    Connexion via email/mot de passe
- * @access  Public
- * @body    { email, password }
+ * ============================================================
+ * ROUTES D'AUTHENTIFICATION
+ * ============================================================
  */
-router.post(
-    "/login",
-    loginValidationRules,  // 1. Validation
-    validate,              // 2. Vérification
-    authController.login   // 3. Traitement
-);
+router.post("/auth/register", registerValidationRules, validate, authController.register);
+router.post("/auth/login", loginValidationRules, validate, authController.login);
+router.get("/auth/me", protect, authController.getMe);
 
 /**
- * @route   GET /api/v1/auth/me
- * @desc    Profil de l'utilisateur connecté
- * @access  Privé (nécessite token valide)
- * @header  Authorization: Bearer <jwt>
+ * ============================================================
+ * ROUTES DE PROFIL
+ * ============================================================
  */
-router.get(
-    "/me",
-    protect,            // 1. Vérification token + injection req.user
-    authController.getMe // 2. Retourne le profil
-);
+router.get("/profile", protect, profileController.getProfile);
+router.put("/profile", protect, upload.single('photo'), profileController.updateProfile);
+
+/**
+ * ============================================================
+ * ROUTES DE RESSOURCES GÉNÉRIQUES
+ * ============================================================
+ */
+router.use("/users", createResourceRouter("users"));
+router.use("/profiles", createResourceRouter("profiles"));
+router.use("/vehicules", createResourceRouter("vehicules"));
+router.use("/pannes", createResourceRouter("pannes"));
+router.use("/ordres_travail", createResourceRouter("ordres_travail"));
+router.use("/demandes_carburant", createResourceRouter("demandes_carburant"));
+router.use("/notifications", createResourceRouter("notifications"));
+router.use("/techniciens", createResourceRouter("techniciens"));
+router.use("/chauffeurs", createResourceRouter("chauffeurs"));
 
 module.exports = router;

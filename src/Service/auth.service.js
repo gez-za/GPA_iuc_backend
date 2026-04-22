@@ -3,6 +3,7 @@ const jwt = require("jsonwebtoken");
 const { randomUUID } = require("crypto");
 const { DEFAULT_ROLE } = require("../Models/auth.model");
 const usersService = require("./users.service");
+const profilesService = require("./profiles.service");
 const logger = require("../Utils/logger");
 
 const registerUser = async ({ name, email, password }) => {
@@ -15,21 +16,31 @@ const registerUser = async ({ name, email, password }) => {
     throw err;
   }
 
-  const uid = randomUUID();
+  const uuid = randomUUID();
   const passwordHash = await bcrypt.hash(password, 12);
 
   try {
+    // 1. Création de l'utilisateur (auth)
     const user = await usersService.createUser({
-      uid,
+      uuid,
       name,
       email,
       passwordHash,
       role: DEFAULT_ROLE,
     });
+
+    // 2. Création du profil initial (info perso)
+    // On splitte le 'name' pour remplir nom/prenom si possible
+    const nameParts = name.split(" ");
+    const prenom = nameParts[0];
+    const nom = nameParts.slice(1).join(" ") || prenom;
+
+    await profilesService.createInitialProfile(user.uuid, { nom, prenom });
+
     const token = _signAccessToken(user);
     return { user, token };
   } catch (dbError) {
-    logger.error(`[AuthService] Erreur PostgreSQL création utilisateur : ${uid}`);
+    logger.error(`[AuthService] Erreur PostgreSQL création utilisateur (${uuid}) : ${dbError.message}`);
     throw new Error("Erreur lors de la création du profil utilisateur.");
   }
 };
@@ -57,16 +68,29 @@ const loginWithPassword = async ({ email, password }) => {
   }
 
   logger.info(`[AuthService] Login réussi pour : ${user.email}`);
+  
+  // On récupère aussi les infos de profil pour le retour
+  const profile = await profilesService.getProfileByUserId(user.uuid);
+  
   const token = _signAccessToken(user);
-  return { user: _sanitizeUser(user), token };
+  return { 
+    user: { ..._sanitizeUser(user), profile }, 
+    token 
+  };
 };
 
-const getUserProfile = async (uid) => {
-  const user = await usersService.getUserByUid(uid);
+const getUserProfile = async (uuid) => {
+  const user = await usersService.getUserByUid(uuid);
   if (!user) {
     throw new Error("Profil utilisateur introuvable.");
   }
-  return _sanitizeUser(user);
+  
+  const profile = await profilesService.getProfileByUserId(uuid);
+  
+  return {
+    ..._sanitizeUser(user),
+    profile
+  };
 };
 
 const verifyAccessToken = (token) => {
@@ -81,13 +105,13 @@ const verifyAccessToken = (token) => {
 
 const _signAccessToken = (user) =>
   jwt.sign(
-    { uid: user.uid, email: user.email, role: user.role },
+    { uuid: user.uuid, email: user.email, role: user.role },
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
   );
 
 const _sanitizeUser = (user) => ({
-  uid: user.uid,
+  uuid: user.uuid,
   name: user.name,
   email: user.email,
   role: user.role,

@@ -1,15 +1,15 @@
 const { query } = require("../Config/database");
 
 const ENTITY_TABLES = Object.freeze({
-  users: { table: "users", idColumn: "uid", idType: "string" },
-  profiles: { table: "profiles", idColumn: "id", idType: "number" },
-  vehicules: { table: "vehicules", idColumn: "id", idType: "number" },
-  pannes: { table: "pannes", idColumn: "id", idType: "number" },
-  ordres_travail: { table: "ordres_travail", idColumn: "id", idType: "number" },
-  demandes_carburant: { table: "demandes_carburant", idColumn: "id", idType: "number" },
-  notifications: { table: "notifications", idColumn: "id", idType: "number" },
-  techniciens: { table: "techniciens", idColumn: "id", idType: "number" },
-  chauffeurs: { table: "chauffeurs", idColumn: "id", idType: "number" },
+  users: { table: "users", idColumn: "uuid", idType: "string" },
+  profiles: { table: "profiles", idColumn: "id", idType: "string" },
+  vehicules: { table: "vehicules", idColumn: "id", idType: "string" },
+  pannes: { table: "pannes", idColumn: "id", idType: "string" },
+  ordres_travail: { table: "ordres_travail", idColumn: "id", idType: "string" },
+  demandes_carburant: { table: "demandes_carburant", idColumn: "id", idType: "string" },
+  notifications: { table: "notifications", idColumn: "id", idType: "string" },
+  techniciens: { table: "techniciens", idColumn: "id", idType: "string" },
+  chauffeurs: { table: "chauffeurs", idColumn: "id", idType: "string" },
 });
 
 const getEntityConfig = (entityName) => {
@@ -37,8 +37,9 @@ const list = async (entityName) => {
 };
 
 const getById = async (entityName, id) => {
-  const { table, idColumn } = getEntityConfig(entityName);
-  const { rows } = await query(`SELECT * FROM ${table} WHERE ${idColumn} = $1`, [id]);
+  const { table, idColumn, idType } = getEntityConfig(entityName);
+  const cast = idType === "string" ? "::uuid" : "";
+  const { rows } = await query(`SELECT * FROM ${table} WHERE ${idColumn}${cast} = $1${cast}`, [id]);
   return rows[0] || null;
 };
 
@@ -61,7 +62,7 @@ const create = async (entityName, payload) => {
 };
 
 const updateById = async (entityName, id, payload) => {
-  const { table, idColumn } = getEntityConfig(entityName);
+  const { table, idColumn, idType } = getEntityConfig(entityName);
   const cleanPayload = sanitizePayload(payload, [idColumn, "created_at", "updated_at"]);
   const columns = Object.keys(cleanPayload);
 
@@ -73,10 +74,13 @@ const updateById = async (entityName, id, payload) => {
   const setClause = columns
     .map((column, index) => `${column} = $${index + 1}`)
     .join(", ");
+  
+  const cast = idType === "string" ? "::uuid" : "";
+  
   const sql = `
     UPDATE ${table}
     SET ${setClause}, updated_at = NOW()
-    WHERE ${idColumn} = $${columns.length + 1}
+    WHERE ${idColumn}${cast} = $${columns.length + 1}${cast}
     RETURNING *
   `;
   const { rows } = await query(sql, [...values, id]);
@@ -84,8 +88,9 @@ const updateById = async (entityName, id, payload) => {
 };
 
 const deleteById = async (entityName, id) => {
-  const { table, idColumn } = getEntityConfig(entityName);
-  const { rowCount } = await query(`DELETE FROM ${table} WHERE ${idColumn} = $1`, [id]);
+  const { table, idColumn, idType } = getEntityConfig(entityName);
+  const cast = idType === "string" ? "::uuid" : "";
+  const { rowCount } = await query(`DELETE FROM ${table} WHERE ${idColumn}${cast} = $1${cast}`, [id]);
   return rowCount > 0;
 };
 

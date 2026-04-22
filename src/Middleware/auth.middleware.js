@@ -18,7 +18,7 @@ const verifyAccessToken = async (req, res, next) => {
     const token = authHeader.split("Bearer ")[1];
     const decodedToken = authService.verifyAccessToken(token);
 
-    const user = await usersService.getUserByUid(decodedToken.uid);
+    const user = await usersService.getUserByUid(decodedToken.uuid);
     if (!user) {
       return sendError(res, 401, "Profil utilisateur introuvable.");
     }
@@ -32,7 +32,7 @@ const verifyAccessToken = async (req, res, next) => {
     }
 
     req.user = {
-      uid: user.uid,
+      uuid: user.uuid,
       name: user.name,
       email: user.email,
       role: user.role,

@@ -1,6 +1,6 @@
 /**
  * ============================================================
- * AutoPark IUC - server.js (vérification binding réseau)
+ * fleet_iuc IUC - server.js (vérification binding réseau)
  * ============================================================
  *
  * POINT CRITIQUE : le serveur doit écouter sur 0.0.0.0
@@ -26,7 +26,7 @@ const NODE_ENV = process.env.NODE_ENV || "development";
 // ❌ '127.0.0.1' = écoute uniquement sur localhost (mobile ne peut pas atteindre)
 const server = app.listen(PORT, "0.0.0.0", () => {
     logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-    logger.info("  🚗  AutoPark IUC — Backend API");
+    logger.info("  🚗  fleet_iuc IUC — Backend API");
     logger.info(`  📡  http://localhost:${PORT}          ← Flutter Web`);
     logger.info(`  📱  http://192.168.1.118:${PORT}   ← Flutter Mobile`);
     logger.info(`  🌍  Environnement : ${NODE_ENV}`);

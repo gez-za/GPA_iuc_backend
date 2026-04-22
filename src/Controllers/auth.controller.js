@@ -1,6 +1,6 @@
 /**
  * ============================================================
- * AutoPark IUC - Contrôleur d'authentification
+ * fleet_iuc IUC - Contrôleur d'authentification
  * ============================================================
  * Orchestration HTTP : reçoit la requête, délègue au service,
  * retourne la réponse. Pas de logique métier ici.
@@ -71,17 +71,11 @@ const login = async (req, res) => {
  */
 const getMe = async (req, res) => {
   try {
-    // req.user est injecté par le middleware protect
-    const userProfile = await authService.getUserProfile(req.user.uid);
+    // req.user est injecté par le middleware protect (contient uuid)
+    const userWithProfile = await authService.getUserProfile(req.user.uuid);
 
     return sendSuccess(res, 200, "Profil récupéré avec succès.", {
-      user: {
-        uid: userProfile.uid,
-        name: userProfile.name,
-        email: userProfile.email,
-        role: userProfile.role,
-        createdAt: userProfile.createdAt,
-      },
+      user: userWithProfile,
     });
   } catch (error) {
     logger.error(`[AuthController] Erreur getMe : ${error.message}`);

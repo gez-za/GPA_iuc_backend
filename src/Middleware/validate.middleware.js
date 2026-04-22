@@ -1,6 +1,6 @@
 /**
  * ============================================================
- * AutoPark IUC - Validators (express-validator)
+ * fleet_iuc IUC - Validators (express-validator)
  * ============================================================
  * Règles de validation pour les endpoints d'authentification.
  * Centralisé pour faciliter la maintenance.
