@@ -3,9 +3,9 @@
 const { sendError } = require("../Utils/apiResponse");
 const usersService = require("../Service/users.service");
 const logger = require("../Utils/logger");
-const { USER_ROLES } = require("../Models/auth.model");
+const { UserRoles } = require("../Models/user.model");
 
-const VALID_ROLES = Object.values(USER_ROLES);
+const VALID_ROLES = Object.values(UserRoles);
 
 const roleCache = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -50,7 +50,7 @@ const requireRole = (allowedRoles) => {
       }
 
       req.user.role = role;
-      if (role === USER_ROLES.ADMIN || allowedRoles.includes(role)) {
+      if (role === UserRoles.ADMIN || allowedRoles.includes(role)) {
         return next();
       }
 
@@ -62,7 +62,7 @@ const requireRole = (allowedRoles) => {
   };
 };
 
-const requireAdmin = requireRole([USER_ROLES.ADMIN]);
+const requireAdmin = requireRole([UserRoles.ADMIN]);
 
 const invalidateRoleCache = (uuid) => {
   roleCache.delete(uuid);

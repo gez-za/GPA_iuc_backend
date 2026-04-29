@@ -1,0 +1,41 @@
+const express = require("express");
+const router = express.Router();
+const vehicleController = require("../Controllers/vehicle.controller");
+const { protect } = require("../Middleware/auth.middleware");
+const { validateVehicle } = require("../Middleware/validate.middleware");
+const { vehicleUpload } = require("../Middleware/upload.middleware");
+
+/**
+ * Routes pour la gestion des véhicules.
+ */
+
+router.use(protect);
+
+router.get("/", vehicleController.getAll);
+router.get("/:id", vehicleController.getById);
+
+router.post("/",
+    (req, res, next) => {
+        if (req.headers['content-type']?.includes('multipart/form-data')) {
+            return vehicleUpload.single('image')(req, res, next);
+        }
+        next();
+    },
+    validateVehicle,
+    vehicleController.create
+);
+
+router.put("/:id",
+    (req, res, next) => {
+        if (req.headers['content-type']?.includes('multipart/form-data')) {
+            return vehicleUpload.single('image')(req, res, next);
+        }
+        next();
+    },
+    validateVehicle,
+    vehicleController.update
+);
+
+router.delete("/:id", vehicleController.delete);
+
+module.exports = router;

@@ -1,86 +1,67 @@
-/**
- * ============================================================
- * fleet_iuc IUC - Contrôleur d'authentification
- * ============================================================
- * Orchestration HTTP : reçoit la requête, délègue au service,
- * retourne la réponse. Pas de logique métier ici.
- */
-
 const authService = require("../Service/auth.service");
 const { sendSuccess, sendError } = require("../Utils/apiResponse");
-const logger = require("../Utils/logger");
 
 /**
- * POST /api/v1/auth/register
- * Inscription d'un nouvel utilisateur.
- *
- * Body : { name, email, password, confirmPassword }
- * ⚠️ Le rôle est attribué par le service (non reçu du client).
- *
- * @param {import('express').Request} req
- * @param {import('express').Response} res
+ * Controller pour la gestion de l'authentification.
  */
-const register = async (req, res) => {
-  try {
-    const { name, email, password } = req.body;
-
-    const { user, token } = await authService.registerUser({ name, email, password });
-
-    logger.info(`[AuthController] Inscription réussie : ${email}`);
-
-    return sendSuccess(res, 201, "Compte créé avec succès.", { user, token });
-  } catch (error) {
-    logger.error(`[AuthController] Erreur register : ${error.message}`);
-    const statusCode = error.statusCode || 500;
-    return sendError(res, statusCode, error.message);
+class AuthController {
+  /**
+   * Inscription d'un nouvel utilisateur.
+   */
+  async register(req, res) {
+    try {
+      const { email, password, role, nom, prenom, telephone } = req.body;
+      const result = await authService.registerUser({ 
+        email, 
+        password, 
+        role, 
+        nom, 
+        prenom, 
+        telephone 
+      });
+      
+      return sendSuccess(res, 201, "Compte créé avec succès.", result);
+    } catch (error) {
+      return sendError(res, error.statusCode || 500, error.message);
+    }
   }
-};
 
-/**
- * POST /api/v1/auth/login
- * Connexion email + mot de passe.
- *
- * Body : { email, password }
- *
- * @param {import('express').Request} req
- * @param {import('express').Response} res
- */
-const login = async (req, res) => {
-  try {
-    const { email, password } = req.body;
-
-    const { user, token } = await authService.loginWithPassword({ email, password });
-
-    logger.info(`[AuthController] Login réussi : ${user.email}`);
-
-    return sendSuccess(res, 200, "Connexion réussie.", { user, token });
-  } catch (error) {
-    logger.error(`[AuthController] Erreur login : ${error.message}`);
-    const statusCode = error.statusCode || 401;
-    return sendError(res, statusCode, error.message);
+  /**
+   * Connexion utilisateur.
+   */
+  async login(req, res) {
+    try {
+      const { email, password } = req.body;
+      const result = await authService.loginWithPassword({ email, password });
+      return sendSuccess(res, 200, "Connexion réussie.", result);
+    } catch (error) {
+      return sendError(res, error.statusCode || 401, error.message);
+    }
   }
-};
 
-/**
- * GET /api/v1/auth/me
- * Retourne le profil de l'utilisateur actuellement connecté.
- * Route protégée : nécessite un token valide (middleware protect).
- *
- * @param {import('express').Request} req - req.user injecté par le middleware
- * @param {import('express').Response} res
- */
-const getMe = async (req, res) => {
-  try {
-    // req.user est injecté par le middleware protect (contient uuid)
-    const userWithProfile = await authService.getUserProfile(req.user.uuid);
+  /**
+   * Récupérer les infos de l'utilisateur connecté (via Token).
+   */
+  async getMe(req, res) {
+    try {
+      // req.user est injecté par le middleware 'protect'
+      const { query } = require("../Config/database");
+      const sql = `
+        SELECT u.uuid, u.email, u.role, u.is_active,
+               p.nom, p.prenom, p.telephone, p.adresse, p.photo_url
+        FROM users u
+        LEFT JOIN profiles p ON u.uuid = p.user_id
+        WHERE u.uuid = $1
+      `;
+      const { rows } = await query(sql, [req.user.uuid]);
+      
+      if (!rows[0]) return sendError(res, 404, "Utilisateur introuvable.");
 
-    return sendSuccess(res, 200, "Profil récupéré avec succès.", {
-      user: userWithProfile,
-    });
-  } catch (error) {
-    logger.error(`[AuthController] Erreur getMe : ${error.message}`);
-    return sendError(res, 500, error.message);
+      return sendSuccess(res, 200, "Profil récupéré.", { user: rows[0] });
+    } catch (error) {
+      return sendError(res, 500, error.message);
+    }
   }
-};
+}
 
-module.exports = { register, login, getMe };
+module.exports = new AuthController();

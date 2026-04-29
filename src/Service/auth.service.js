@@ -1,15 +1,19 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { randomUUID } = require("crypto");
-const { DEFAULT_ROLE } = require("../Models/auth.model");
-const usersService = require("./users.service");
-const profilesService = require("./profiles.service");
+const { pool } = require("../Config/database");
+const userRepository = require("../Repositories/user.repository");
+const profileRepository = require("../Repositories/profile.repository");
 const logger = require("../Utils/logger");
 
-const registerUser = async ({ name, email, password }) => {
+/**
+ * Service d'Authentification - Orchestrateur
+ */
+
+const registerUser = async ({ email, password, role, nom, prenom, telephone }) => {
   logger.info(`[AuthService] Tentative d'inscription : ${email}`);
 
-  const existingUser = await usersService.getUserByEmail(email);
+  const existingUser = await userRepository.findByEmail(email);
   if (existingUser) {
     const err = new Error("Cette adresse email est déjà utilisée.");
     err.statusCode = 409;
@@ -19,42 +23,47 @@ const registerUser = async ({ name, email, password }) => {
   const uuid = randomUUID();
   const passwordHash = await bcrypt.hash(password, 12);
 
+  const client = await pool.connect();
   try {
-    // 1. Création de l'utilisateur (auth)
-    const user = await usersService.createUser({
+    await client.query('BEGIN');
+
+    // Utilisation des repositories avec le client de transaction
+    const user = await userRepository.create({
       uuid,
-      name,
       email,
-      passwordHash,
-      role: DEFAULT_ROLE,
-    });
+      password_hash: passwordHash,
+      role: role || 'CHAUFFEUR'
+    }, client);
 
-    // 2. Création du profil initial (info perso)
-    // On splitte le 'name' pour remplir nom/prenom si possible
-    const nameParts = name.split(" ");
-    const prenom = nameParts[0];
-    const nom = nameParts.slice(1).join(" ") || prenom;
+    await profileRepository.create(user.uuid, { 
+      nom, 
+      prenom, 
+      telephone 
+    }, client);
 
-    await profilesService.createInitialProfile(user.uuid, { nom, prenom });
+    await client.query('COMMIT');
 
     const token = _signAccessToken(user);
     return { user, token };
-  } catch (dbError) {
-    logger.error(`[AuthService] Erreur PostgreSQL création utilisateur (${uuid}) : ${dbError.message}`);
-    throw new Error("Erreur lors de la création du profil utilisateur.");
+  } catch (error) {
+    await client.query('ROLLBACK');
+    logger.error(`[AuthService] Échec transaction inscription : ${error.message}`);
+    throw error;
+  } finally {
+    client.release();
   }
 };
 
 const loginWithPassword = async ({ email, password }) => {
-  const user = await usersService.getUserByEmail(email);
+  const user = await userRepository.findByEmail(email);
 
-  if (!user || !user.passwordHash) {
+  if (!user || !user.password_hash) {
     const err = new Error("Email ou mot de passe invalide.");
     err.statusCode = 401;
     throw err;
   }
 
-  const isValid = await bcrypt.compare(password, user.passwordHash);
+  const isValid = await bcrypt.compare(password, user.password_hash);
   if (!isValid) {
     const err = new Error("Email ou mot de passe invalide.");
     err.statusCode = 401;
@@ -62,34 +71,22 @@ const loginWithPassword = async ({ email, password }) => {
   }
 
   if (!user.isActive) {
-    const err = new Error("Ce compte a été désactivé. Contactez un administrateur.");
+    const err = new Error("Ce compte est désactivé.");
     err.statusCode = 403;
     throw err;
   }
 
-  logger.info(`[AuthService] Login réussi pour : ${user.email}`);
-  
-  // On récupère aussi les infos de profil pour le retour
-  const profile = await profilesService.getProfileByUserId(user.uuid);
+  const profile = await profileRepository.findByUserId(user.uuid);
   
   const token = _signAccessToken(user);
   return { 
-    user: { ..._sanitizeUser(user), profile }, 
+    user: { 
+        uuid: user.uuid, 
+        email: user.email, 
+        role: user.role,
+        profile 
+    }, 
     token 
-  };
-};
-
-const getUserProfile = async (uuid) => {
-  const user = await usersService.getUserByUid(uuid);
-  if (!user) {
-    throw new Error("Profil utilisateur introuvable.");
-  }
-  
-  const profile = await profilesService.getProfileByUserId(uuid);
-  
-  return {
-    ..._sanitizeUser(user),
-    profile
   };
 };
 
@@ -110,19 +107,8 @@ const _signAccessToken = (user) =>
     { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
   );
 
-const _sanitizeUser = (user) => ({
-  uuid: user.uuid,
-  name: user.name,
-  email: user.email,
-  role: user.role,
-  isActive: user.isActive,
-  createdAt: user.createdAt,
-  updatedAt: user.updatedAt,
-});
-
 module.exports = {
-  registerUser,
-  loginWithPassword,
-  getUserProfile,
   verifyAccessToken,
+  registerUser,
+  loginWithPassword
 };

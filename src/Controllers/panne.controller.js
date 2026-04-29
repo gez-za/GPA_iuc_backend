@@ -1,0 +1,43 @@
+const panneService = require("../Service/panne.service");
+const { sendSuccess, sendError } = require("../Utils/apiResponse");
+
+class PanneController {
+  async declare(req, res) {
+    try {
+      const data = { ...req.body, declarant_id: req.user.uuid };
+      const panne = await panneService.declarePanne(data);
+      return sendSuccess(res, 201, "Panne déclarée avec succès", { panne });
+    } catch (error) {
+      return sendError(res, error.statusCode || 500, error.message);
+    }
+  }
+
+  async getAll(req, res) {
+    try {
+      const pannes = await panneService.listPannes(req.query);
+      return sendSuccess(res, 200, "Pannes récupérées", { pannes });
+    } catch (error) {
+      return sendError(res, 500, error.message);
+    }
+  }
+
+  async getById(req, res) {
+    try {
+      const panne = await panneService.getPanne(req.params.id);
+      return sendSuccess(res, 200, "Détails de la panne", { panne });
+    } catch (error) {
+      return sendError(res, error.statusCode || 404, error.message);
+    }
+  }
+
+  async update(req, res) {
+    try {
+      const panne = await panneService.updateStatut(req.params.id, req.body);
+      return sendSuccess(res, 200, "Panne mise à jour", { panne });
+    } catch (error) {
+      return sendError(res, 500, error.message);
+    }
+  }
+}
+
+module.exports = new PanneController();

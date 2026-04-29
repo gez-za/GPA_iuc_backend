@@ -5,23 +5,29 @@ const router = express.Router();
 const authController = require("../Controllers/auth.controller");
 const profileController = require("../Controllers/profile.controller");
 const { protect } = require("../Middleware/auth.middleware");
-const upload = require("../Middleware/upload.middleware");
+const {profileUpload} = require("../Middleware/upload.middleware");
 const {
     registerValidationRules,
     loginValidationRules,
-    validate,
+    validate, validateRegister, validateLogin,
 } = require("../Middleware/validate.middleware");
 
-// Import de la fabrique de routes de ressources
-const { createResourceRouter } = require("./resource.routes");
+// Import des routes explicites (MVC)
+const userRoutes = require("./user.routes");
+const vehicleRoutes = require("./vehicle.routes");
+const chauffeurRoutes = require("./chauffeur.routes");
+const technicienRoutes = require("./technicien.routes");
+const panneRoutes = require("./panne.routes");
+const otRoutes = require("./ordre_travail.routes");
+const carburantRoutes = require("./demande_carburant.routes");
 
 /**
  * ============================================================
  * ROUTES D'AUTHENTIFICATION
  * ============================================================
  */
-router.post("/auth/register", registerValidationRules, validate, authController.register);
-router.post("/auth/login", loginValidationRules, validate, authController.login);
+router.post("/auth/register", validateRegister, authController.register);
+router.post("/auth/login", validateLogin, authController.login);
 router.get("/auth/me", protect, authController.getMe);
 
 /**
@@ -30,21 +36,19 @@ router.get("/auth/me", protect, authController.getMe);
  * ============================================================
  */
 router.get("/profile", protect, profileController.getProfile);
-router.put("/profile", protect, upload.single('photo'), profileController.updateProfile);
+router.put("/profile", protect, profileUpload.single('photo'), profileController.updateProfile);
 
 /**
  * ============================================================
- * ROUTES DE RESSOURCES GÉNÉRIQUES
+ * ROUTES DE RESSOURCES (MVC)
  * ============================================================
  */
-router.use("/users", createResourceRouter("users"));
-router.use("/profiles", createResourceRouter("profiles"));
-router.use("/vehicules", createResourceRouter("vehicules"));
-router.use("/pannes", createResourceRouter("pannes"));
-router.use("/ordres_travail", createResourceRouter("ordres_travail"));
-router.use("/demandes_carburant", createResourceRouter("demandes_carburant"));
-router.use("/notifications", createResourceRouter("notifications"));
-router.use("/techniciens", createResourceRouter("techniciens"));
-router.use("/chauffeurs", createResourceRouter("chauffeurs"));
+router.use("/users", userRoutes);
+router.use("/vehicles", vehicleRoutes);
+router.use("/chauffeurs", chauffeurRoutes);
+router.use("/techniciens", technicienRoutes);
+router.use("/pannes", panneRoutes);
+router.use("/ordres_travail", otRoutes);
+router.use("/demandes_carburant", carburantRoutes);
 
 module.exports = router;

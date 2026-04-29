@@ -1,91 +1,106 @@
-/**
- * ============================================================
- * fleet_iuc IUC - Validators (express-validator)
- * ============================================================
- * Règles de validation pour les endpoints d'authentification.
- * Centralisé pour faciliter la maintenance.
- */
-
-const { body, validationResult } = require("express-validator");
+const Joi = require("joi");
 const { sendError } = require("../Utils/apiResponse");
 
 /**
- * Middleware : vérifie les erreurs de validation et retourne une réponse 400.
- * À ajouter après chaque tableau de règles de validation.
+ * Middleware générique de validation Joi
  */
-const validate = (req, res, next) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    const formattedErrors = errors.array().map((e) => ({
-      field: e.path,
-      message: e.msg,
+const validate = (schema) => (req, res, next) => {
+  const options = {
+    abortEarly: false,
+    allowUnknown: false,
+    stripUnknown: true,
+  };
+
+  const { error, value } = schema.validate(req.body, options);
+
+  if (error) {
+    const formattedErrors = error.details.map((err) => ({
+      field: err.path.join("."),
+      message: err.message,
     }));
+
     return sendError(res, 400, "Données invalides.", formattedErrors);
   }
+
+  req.body = value;
   next();
 };
 
-/**
- * Règles de validation pour l'inscription.
- * ⚠️ Note : le rôle n'est PAS dans le corps de la requête.
- */
-const registerValidationRules = [
-  body("name")
-      .trim()
-      .notEmpty()
-      .withMessage("Le nom est obligatoire.")
-      .isLength({ min: 2, max: 100 })
-      .withMessage("Le nom doit contenir entre 2 et 100 caractères."),
-
-  body("email")
-      .trim()
-      .notEmpty()
-      .withMessage("L'email est obligatoire.")
-      .isEmail()
-      .withMessage("L'adresse email est invalide.")
-      .normalizeEmail(),
-
-  body("password")
-      .notEmpty()
-      .withMessage("Le mot de passe est obligatoire.")
-      .isLength({ min: 6 })
-      .withMessage("Le mot de passe doit contenir au moins 6 caractères.")
-      .matches(/[A-Z]/)
-      .withMessage("Le mot de passe doit contenir au moins une majuscule.")
-      .matches(/[0-9]/)
-      .withMessage("Le mot de passe doit contenir au moins un chiffre."),
-
-  body("confirmPassword")
-      .notEmpty()
-      .withMessage("La confirmation du mot de passe est obligatoire.")
-      .custom((value, { req }) => {
-        if (value !== req.body.password) {
-          throw new Error("Les mots de passe ne correspondent pas.");
-        }
-        return true;
+const registerSchema = Joi.object({
+  nom: Joi.string().min(2).max(100).required()
+      .messages({
+        "string.empty": "Le nom est obligatoire.",
+        "string.min": "Le nom doit contenir au moins 2 caractères."
       }),
-];
 
-/**
- * Règles de validation pour la connexion.
- */
-const loginValidationRules = [
-  body("email")
-    .trim()
-    .notEmpty()
-    .withMessage("L'email est obligatoire.")
-    .isEmail()
-    .withMessage("L'adresse email est invalide.")
-    .normalizeEmail(),
-  body("password")
-    .notEmpty()
-    .withMessage("Le mot de passe est obligatoire.")
-    .isString()
-    .withMessage("Format de mot de passe invalide."),
-];
+  prenom: Joi.string().min(2).max(100).required()
+      .messages({
+        "string.empty": "Le prénom est obligatoire."
+      }),
+
+  email: Joi.string().email().required()
+      .messages({
+        "string.email": "Email invalide",
+        "string.empty": "L'email est obligatoire."
+      }),
+
+  password: Joi.string().min(6).required()
+      .messages({
+        "string.min": "Le mot de passe doit contenir au moins 6 caractères."
+      }),
+
+  confirmPassword: Joi.any().valid(Joi.ref("password")).required()
+      .messages({
+        "any.only": "Les mots de passe ne correspondent pas."
+      }),
+});
+
+const loginSchema = Joi.object({
+  email: Joi.string().email().required()
+      .messages({
+        "string.email": "Email invalide",
+        "string.empty": "L'email est obligatoire."
+      }),
+
+  password: Joi.string().required()
+      .messages({
+        "string.empty": "Le mot de passe est obligatoire."
+      }),
+});
+
+const vehicleSchema = Joi.object({
+  marque: Joi.string().min(2).max(100).required(),
+  modele: Joi.string().min(1).max(100).required(),
+
+  immatriculation: Joi.string().min(3).max(50).required()
+      .messages({
+        "string.empty": "L'immatriculation est obligatoire."
+      }),
+
+  categorie: Joi.string().valid(
+      "SCOLAIRE",
+      "SERVICE",
+      "MISSION",
+      "UTILITAIRE"
+  ).required(),
+
+  statut: Joi.string().valid(
+      "DISPONIBLE",
+      "EN_MISSION",
+      "EN_PANNE",
+      "EN_ATELIER",
+      "HORS_SERVICE"
+  ).optional(),
+
+  km_actuel: Joi.number().integer().min(0).required(),
+
+  annee: Joi.number().integer().min(1990).max(new Date().getFullYear()).required(),
+
+  numero_chassis: Joi.string().optional().allow(null, ""),
+});
 
 module.exports = {
-  validate,
-  registerValidationRules,
-  loginValidationRules,
+      validateRegister: validate(registerSchema),
+      validateLogin: validate(loginSchema),
+      validateVehicle: validate(vehicleSchema),
 };
