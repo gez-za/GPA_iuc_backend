@@ -86,6 +86,12 @@ class VehicleRepository {
       idx++;
     }
 
+    if (filters.statut) {
+      sql += ` AND v.statut = $${idx}`;
+      values.push(filters.statut);
+      idx++;
+    }
+
     const { rows } = await query(sql, values);
     return parseInt(rows[0].count);
   }

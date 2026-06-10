@@ -4,7 +4,10 @@ const authController = require("../Controllers/auth.controller");
 const { protect } = require("../Middleware/auth.middleware");
 const { 
   validateRegister, 
-  validateLogin 
+  validateLogin,
+  validateForgotPassword,
+  validateCheckEmail,
+  validateResetPassword
 } = require("../Middleware/validate.middleware");
 
 /**
@@ -14,6 +17,9 @@ const {
 // Public
 router.post("/register", validateRegister, authController.register);
 router.post("/login", validateLogin, authController.login);
+router.post("/forgot-password", validateForgotPassword, authController.forgotPassword);
+router.post("/check-email", validateCheckEmail, authController.checkEmail);
+router.post("/reset-password", validateResetPassword, authController.resetPassword);
 
 // Privé
 router.get("/me", protect, authController.getMe);

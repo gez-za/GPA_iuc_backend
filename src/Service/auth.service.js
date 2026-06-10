@@ -90,6 +90,60 @@ const loginWithPassword = async ({ email, password }) => {
   };
 };
 
+const forgotPassword = async (email) => {
+  const user = await userRepository.findByEmail(email);
+  if (!user) {
+    // On ne révèle pas si l'email existe pour des raisons de sécurité
+    return { message: "Si cet email existe, un lien de réinitialisation sera envoyé." };
+  }
+
+  const resetToken = randomUUID();
+  const resetTokenHash = await bcrypt.hash(resetToken, 10);
+  const expiry = new Date(Date.now() + 3600000); // 1 heure
+
+  await userRepository.setResetToken(user.uuid, resetTokenHash, expiry);
+
+  // Dans une vraie app, on enverrait un email ici
+  logger.info(`[AuthService] Reset Token pour ${email} : ${resetToken}`);
+  
+  return { 
+    message: "Lien de réinitialisation généré.",
+    debug_token: resetToken // À supprimer en production
+  };
+};
+
+const resetPassword = async ({ email, token, password }) => {
+  const user = await userRepository.getResetInfoByEmail(email);
+
+  if (!user || !user.reset_token) {
+    const err = new Error("Token invalide ou expiré.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const isTokenValid = await bcrypt.compare(token, user.reset_token);
+  const isNotExpired = new Date(user.reset_token_expire) > new Date();
+
+  if (!isTokenValid || !isNotExpired) {
+    const err = new Error("Token invalide ou expiré.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  await userRepository.updatePassword(user.uuid, passwordHash);
+
+  return { message: "Mot de passe réinitialisé avec succès." };
+};
+
+const checkEmail = async (email) => {
+  const user = await userRepository.findByEmail(email);
+  return {
+    exists: !!user,
+    message: user ? "Cet adresse email est déjà utilisée." : "Email disponible."
+  };
+};
+
 const verifyAccessToken = (token) => {
   try {
     return jwt.verify(token, process.env.JWT_SECRET);
@@ -110,5 +164,8 @@ const _signAccessToken = (user) =>
 module.exports = {
   verifyAccessToken,
   registerUser,
-  loginWithPassword
+  loginWithPassword,
+  forgotPassword,
+  checkEmail,
+  resetPassword
 };

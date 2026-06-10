@@ -17,9 +17,26 @@ class OrdreTravailService {
   }
 
   async listOTs(params) {
+    const page = parseInt(params.page) || 1;
     const limit = parseInt(params.limit) || 20;
-    const offset = parseInt(params.offset) || 0;
-    return await otRepository.findAll({ limit, offset, statut: params.statut });
+    const offset = (page - 1) * limit;
+
+    const filters = { statut: params.statut };
+
+    const [items, total] = await Promise.all([
+      otRepository.findAll({ limit, offset, ...filters }),
+      otRepository.count(filters)
+    ]);
+
+    return {
+      items,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit)
+      }
+    };
   }
 
   async getOT(id) {

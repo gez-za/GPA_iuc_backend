@@ -10,7 +10,7 @@ class VehicleController {
       const vehicleData = req.body;
       
       if (req.file) {
-        vehicleData.image_url = `/uploads/vehicles/${req.file.filename}`;
+        vehicleData.image = `/uploads/vehicles/${req.file.filename}`;
       }
 
       const vehicle = await vehicleService.createVehicle(vehicleData);
@@ -43,7 +43,7 @@ class VehicleController {
       const vehicleData = req.body;
 
       if (req.file) {
-        vehicleData.image_url = `/uploads/vehicles/${req.file.filename}`;
+        vehicleData.image = `/uploads/vehicles/${req.file.filename}`;
       }
 
       const vehicle = await vehicleService.updateVehicle(req.params.id, vehicleData);

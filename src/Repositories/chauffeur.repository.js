@@ -47,7 +47,7 @@ class ChauffeurRepository {
         data.categorie_permis || null,
         data.date_expiration_permis || null,
         data.km_cumule || 0,
-        data.statut || 'ACTIF'
+        data.statut || 'DISPONIBLE'
       ];
       const { rows } = await query(sql, values);
       return rows[0];

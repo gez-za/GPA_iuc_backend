@@ -12,6 +12,7 @@ const logger = require("./Utils/logger");
 
 // Import du routeur central
 const mainRouter = require("./routes/index");
+const errorHandler = require("./Middleware/error.middleware");
 
 const app = express();
 
@@ -49,12 +50,6 @@ app.use((req, res) => {
 });
 
 // ✅ Gestion globale des erreurs
-app.use((err, req, res, next) => {
-    logger.error(`[AppError] ${err.message}`, { stack: err.stack });
-    res.status(err.statusCode || 500).json({
-        success: false,
-        message: err.message || "Erreur interne du serveur",
-    });
-});
+app.use(errorHandler);
 
 module.exports = app;

@@ -14,7 +14,8 @@ CREATE TYPE user_role AS ENUM (
     'DIRECTEUR',
     'CHEF_ATELIER',
     'TECHNICIEN',
-    'CHAUFFEUR'
+    'CHAUFFEUR',
+    'CHEF_CHAUFFEUR'
     );
 
 CREATE TYPE chauffeur_statut AS ENUM (

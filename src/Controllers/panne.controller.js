@@ -4,7 +4,8 @@ const { sendSuccess, sendError } = require("../Utils/apiResponse");
 class PanneController {
   async declare(req, res) {
     try {
-      const data = { ...req.body, declarant_id: req.user.uuid };
+      const photo_url = req.file ? `/uploads/pannes/${req.file.filename}` : null;
+      const data = { ...req.body, declarant_id: req.user.uuid, photo_url };
       const panne = await panneService.declarePanne(data);
       return sendSuccess(res, 201, "Panne déclarée avec succès", { panne });
     } catch (error) {

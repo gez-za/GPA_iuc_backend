@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const vehicleController = require("../Controllers/vehicle.controller");
-const { protect } = require("../Middleware/auth.middleware");
+const { protect, authorize } = require("../Middleware/auth.middleware");
 const { validateVehicle } = require("../Middleware/validate.middleware");
 const { vehicleUpload } = require("../Middleware/upload.middleware");
 
@@ -15,6 +15,7 @@ router.get("/", vehicleController.getAll);
 router.get("/:id", vehicleController.getById);
 
 router.post("/",
+    authorize("ADMIN", "DIRECTEUR", "CHEF_CHAUFFEUR"),
     (req, res, next) => {
         if (req.headers['content-type']?.includes('multipart/form-data')) {
             return vehicleUpload.single('image')(req, res, next);
@@ -26,6 +27,7 @@ router.post("/",
 );
 
 router.put("/:id",
+    authorize("ADMIN", "DIRECTEUR", "CHEF_CHAUFFEUR"),
     (req, res, next) => {
         if (req.headers['content-type']?.includes('multipart/form-data')) {
             return vehicleUpload.single('image')(req, res, next);
@@ -36,6 +38,6 @@ router.put("/:id",
     vehicleController.update
 );
 
-router.delete("/:id", vehicleController.delete);
+router.delete("/:id", authorize("ADMIN", "DIRECTEUR"), vehicleController.delete);
 
 module.exports = router;

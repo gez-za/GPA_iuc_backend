@@ -2,7 +2,6 @@ const express = require("express");
 const router = express.Router();
 const otController = require("../Controllers/ordre_travail.controller");
 const { protect, authorize} = require("../Middleware/auth.middleware");
-const { requireRole} = require("../Middleware/role.middleware");
 
 router.use(protect);
 

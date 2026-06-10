@@ -2,13 +2,13 @@ const { query } = require("../Config/database");
 
 class PanneRepository {
   async create(data) {
-    const { vehicule_id, declarant_id, description, criticite, gps_latitude, gps_longitude, adresse_approx } = data;
+    const { vehicule_id, declarant_id, description, criticite, gps_latitude, gps_longitude, adresse_approx, photo_url } = data;
     const sql = `
-      INSERT INTO pannes (vehicule_id, declarant_id, description, criticite, gps_latitude, gps_longitude, adresse_approx)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      INSERT INTO pannes (vehicule_id, declarant_id, description, criticite, gps_latitude, gps_longitude, adresse_approx, photo_url)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING *
     `;
-    const values = [vehicule_id, declarant_id, description, criticite, gps_latitude, gps_longitude, adresse_approx];
+    const values = [vehicule_id, declarant_id, description, criticite, gps_latitude, gps_longitude, adresse_approx, photo_url];
     const { rows } = await query(sql, values);
     return rows[0];
   }
@@ -35,6 +35,24 @@ class PanneRepository {
 
     const { rows } = await query(sql, values);
     return rows;
+  }
+
+  async count({ statut, vehicule_id }) {
+    let sql = `SELECT COUNT(*) FROM pannes WHERE 1=1`;
+    const values = [];
+    let idx = 1;
+
+    if (statut) {
+      sql += ` AND statut = $${idx++}`;
+      values.push(statut);
+    }
+    if (vehicule_id) {
+      sql += ` AND vehicule_id = $${idx++}`;
+      values.push(vehicule_id);
+    }
+
+    const { rows } = await query(sql, values);
+    return parseInt(rows[0].count);
   }
 
   async findById(id) {

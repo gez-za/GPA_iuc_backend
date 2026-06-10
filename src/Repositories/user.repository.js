@@ -50,6 +50,44 @@ class UserRepository {
     const { rows } = await query(sql, [...values, uuid]);
     return rows[0];
   }
+
+  async setResetToken(uuid, tokenHash, expiry) {
+    const sql = `
+      UPDATE users 
+      SET reset_token = $1, reset_token_expire = $2 
+      WHERE uuid = $3
+    `;
+    await query(sql, [tokenHash, expiry, uuid]);
+  }
+
+  async findByResetToken(tokenHash) {
+    const sql = `
+      SELECT uuid, email, reset_token_expire 
+      FROM users 
+      WHERE reset_token = $1
+    `;
+    const { rows } = await query(sql, [tokenHash]);
+    return rows[0];
+  }
+
+  async getResetInfoByEmail(email) {
+    const sql = `
+      SELECT uuid, reset_token, reset_token_expire 
+      FROM users 
+      WHERE email = $1
+    `;
+    const { rows } = await query(sql, [email.toLowerCase().trim()]);
+    return rows[0];
+  }
+
+  async updatePassword(uuid, passwordHash) {
+    const sql = `
+      UPDATE users 
+      SET password_hash = $1, reset_token = NULL, reset_token_expire = NULL, updated_at = NOW() 
+      WHERE uuid = $2
+    `;
+    await query(sql, [passwordHash, uuid]);
+  }
 }
 
 module.exports = new UserRepository();

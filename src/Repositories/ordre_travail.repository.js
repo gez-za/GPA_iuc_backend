@@ -34,6 +34,20 @@ class OrdreTravailRepository {
     return rows;
   }
 
+  async count({ statut }) {
+    let sql = `SELECT COUNT(*) FROM ordres_travail WHERE 1=1`;
+    const values = [];
+    let idx = 1;
+
+    if (statut) {
+      sql += ` AND statut = $${idx++}`;
+      values.push(statut);
+    }
+
+    const { rows } = await query(sql, values);
+    return parseInt(rows[0].count);
+  }
+
   async findById(id) {
     const sql = `SELECT ot.*, p.description as panne_desc, v.immatriculation
                  FROM ordres_travail ot

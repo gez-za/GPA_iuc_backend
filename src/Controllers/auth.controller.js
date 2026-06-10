@@ -40,6 +40,45 @@ class AuthController {
   }
 
   /**
+   * Demander la réinitialisation du mot de passe.
+   */
+  async forgotPassword(req, res) {
+    try {
+      const { email } = req.body;
+      const result = await authService.forgotPassword(email);
+      return sendSuccess(res, 200, result.message, { token: result.debug_token });
+    } catch (error) {
+      return sendError(res, 500, error.message);
+    }
+  }
+
+  /**
+   * Vérifier l'existence d'un email.
+   */
+  async checkEmail(req, res) {
+    try {
+      const { email } = req.body;
+      const result = await authService.checkEmail(email);
+      return sendSuccess(res, 200, result.message, { exists: result.exists });
+    } catch (error) {
+      return sendError(res, error.statusCode || 500, error.message);
+    }
+  }
+
+  /**
+   * Réinitialiser le mot de passe.
+   */
+  async resetPassword(req, res) {
+    try {
+      const { email, token, password } = req.body;
+      const result = await authService.resetPassword({ email, token, password });
+      return sendSuccess(res, 200, result.message);
+    } catch (error) {
+      return sendError(res, error.statusCode || 500, error.message);
+    }
+  }
+
+  /**
    * Récupérer les infos de l'utilisateur connecté (via Token).
    */
   async getMe(req, res) {
@@ -65,3 +104,4 @@ class AuthController {
 }
 
 module.exports = new AuthController();
+
