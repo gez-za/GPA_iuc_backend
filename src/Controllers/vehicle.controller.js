@@ -61,6 +61,27 @@ class VehicleController {
       next(err);
     }
   }
+
+  async affecterChauffeur(req, res, next) {
+    try {
+      const { chauffeur_id } = req.body;
+      const { id } = req.params;
+      await vehicleService.assignChauffeur(id, chauffeur_id);
+      return sendSuccess(res, 200, "Chauffeur affecté avec succès.");
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async getAffectations(req, res, next) {
+    try {
+      const { id } = req.params;
+      const affectations = await vehicleService.getVehicleAffectations(id);
+      return sendSuccess(res, 200, "Historique des affectations récupéré.", { affectations });
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 module.exports = new VehicleController();

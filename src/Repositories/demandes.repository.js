@@ -24,10 +24,33 @@ class DemandesRepository {
   }
 
   async findAll({ limit, offset, type_demande, statut, vehicule_id, numero_bon }) {
-    let sql = `SELECT d.*, v.immatriculation, p.nom as demandeur_nom, p.prenom as demandeur_prenom 
+    let sql = `SELECT d.*, 
+                json_build_object(
+                  'id', v.id,
+                  'immatriculation', v.immatriculation,
+                  'marque', v.marque,
+                  'modele', v.modele
+                ) as vehicule,
+                json_build_object(
+                  'id', u.uuid,
+                  'nom', pr.nom,
+                  'prenom', pr.prenom,
+                  'email', u.email,
+                  'telephone', pr.telephone
+                ) as demandeur,
+                CASE WHEN d.validateur_id IS NOT NULL THEN
+                  json_build_object(
+                    'id', u_v.uuid,
+                    'nom', pr_v.nom,
+                    'prenom', pr_v.prenom
+                  )
+                ELSE NULL END as validateur
                FROM demandes d
                JOIN vehicules v ON d.vehicule_id = v.id
-               JOIN profiles p ON d.demandeur_id = p.user_id
+               JOIN users u ON d.demandeur_id = u.uuid
+               LEFT JOIN profiles pr ON u.uuid = pr.user_id
+               LEFT JOIN users u_v ON d.validateur_id = u_v.uuid
+               LEFT JOIN profiles pr_v ON u_v.uuid = pr_v.user_id
                WHERE 1=1`;
     const values = [];
     let idx = 1;
@@ -83,10 +106,33 @@ class DemandesRepository {
   }
 
   async findById(id) {
-    const sql = `SELECT d.*, v.immatriculation, p.nom as demandeur_nom, p.prenom as demandeur_prenom 
+    const sql = `SELECT d.*, 
+                  json_build_object(
+                    'id', v.id,
+                    'immatriculation', v.immatriculation,
+                    'marque', v.marque,
+                    'modele', v.modele
+                  ) as vehicule,
+                  json_build_object(
+                    'id', u.uuid,
+                    'nom', pr.nom,
+                    'prenom', pr.prenom,
+                    'email', u.email,
+                    'telephone', pr.telephone
+                  ) as demandeur,
+                  CASE WHEN d.validateur_id IS NOT NULL THEN
+                    json_build_object(
+                      'id', u_v.uuid,
+                      'nom', pr_v.nom,
+                      'prenom', pr_v.prenom
+                    )
+                  ELSE NULL END as validateur
                  FROM demandes d
                  JOIN vehicules v ON d.vehicule_id = v.id
-                 JOIN profiles p ON d.demandeur_id = p.user_id
+                 JOIN users u ON d.demandeur_id = u.uuid
+                 LEFT JOIN profiles pr ON u.uuid = pr.user_id
+                 LEFT JOIN users u_v ON d.validateur_id = u_v.uuid
+                 LEFT JOIN profiles pr_v ON u_v.uuid = pr_v.user_id
                  WHERE d.id = $1::uuid`;
     const { rows } = await query(sql, [id]);
     return rows[0];

@@ -46,10 +46,14 @@ class DemandesController {
 
   async validateAction(req, res) {
     try {
-      const { statut } = req.body;
+      const { statut, numero_bon, quantite_accordee, date_emission_bon, date_validite_bon } = req.body;
       const demande = await demandesService.processAction(req.params.id, { 
         statut, 
-        validateur_id: req.user.uuid 
+        validateur_id: req.user.uuid,
+        numero_bon,
+        quantite_accordee,
+        date_emission_bon,
+        date_validite_bon
       });
       return sendSuccess(res, 200, `Demande mise à jour vers : ${statut}`, { demande });
     } catch (error) {

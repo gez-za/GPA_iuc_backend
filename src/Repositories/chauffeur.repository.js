@@ -8,6 +8,12 @@ class ChauffeurRepository {
     return rows[0] || null;
   }
 
+  async findById(id) {
+    const sql = `SELECT * FROM chauffeurs WHERE id = $1::uuid`;
+    const { rows } = await query(sql, [id]);
+    return rows[0] || null;
+  }
+
   async upsert(userId, data) {
     const existing = await this.findByUserId(userId);
     
@@ -43,9 +49,9 @@ class ChauffeurRepository {
       const values = [
         randomUUID(),
         userId,
-        data.numero_permis || null,
-        data.categorie_permis || null,
-        data.date_expiration_permis || null,
+        data.numero_permis || `TEMP-${Date.now()}`, // Valeur temporaire si absent
+        data.categorie_permis || 'B',
+        data.date_expiration_permis || new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // +1 an par défaut
         data.km_cumule || 0,
         data.statut || 'DISPONIBLE'
       ];

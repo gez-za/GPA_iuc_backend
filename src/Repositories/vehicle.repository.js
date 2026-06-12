@@ -26,10 +26,14 @@ class VehicleRepository {
   async findAll({ limit, offset, search, filters, sortBy, sortOrder }) {
     let sql = `
       SELECT v.*, 
-             TRIM(CONCAT(p.prenom, ' ', p.nom)) as chauffeur_name, 
-             p.nom as chauffeur_nom, 
-             p.prenom as chauffeur_prenom,
-             ac.id as affectation_id
+             CASE WHEN ac.id IS NOT NULL THEN
+               json_build_object(
+                 'id', c.id,
+                 'nom', p.nom,
+                 'prenom', p.prenom,
+                 'affectation_id', ac.id
+               )
+             ELSE NULL END as chauffeur
       FROM vehicules v
       LEFT JOIN affectation_chauffeur ac ON v.id = ac.vehicule_id AND ac.actif = true
       LEFT JOIN chauffeurs c ON ac.chauffeur_id = c.id
@@ -99,11 +103,14 @@ class VehicleRepository {
   async findById(id) {
     const sql = `
       SELECT v.*, 
-             TRIM(CONCAT(p.prenom, ' ', p.nom)) as chauffeur_name, 
-             p.nom as chauffeur_nom, 
-             p.prenom as chauffeur_prenom,
-             ac.id as affectation_id,
-             ac.chauffeur_id
+             CASE WHEN ac.id IS NOT NULL THEN
+               json_build_object(
+                 'id', c.id,
+                 'nom', p.nom,
+                 'prenom', p.prenom,
+                 'affectation_id', ac.id
+               )
+             ELSE NULL END as chauffeur
       FROM vehicules v
       LEFT JOIN affectation_chauffeur ac ON v.id = ac.vehicule_id AND ac.actif = true
       LEFT JOIN chauffeurs c ON ac.chauffeur_id = c.id
@@ -177,6 +184,22 @@ class VehicleRepository {
     } finally {
       client.release();
     }
+  }
+
+  async getAffectationsHistory(vehiculeId) {
+    const sql = `
+      SELECT ac.*, 
+             p.nom as chauffeur_nom, 
+             p.prenom as chauffeur_prenom
+      FROM affectation_chauffeur ac
+      JOIN chauffeurs c ON ac.chauffeur_id = c.id
+      JOIN users u ON c.user_id = u.uuid
+      JOIN profiles p ON u.uuid = p.user_id
+      WHERE ac.vehicule_id = $1::uuid
+      ORDER BY ac.created_at DESC
+    `;
+    const { rows } = await query(sql, [vehiculeId]);
+    return rows;
   }
 }
 

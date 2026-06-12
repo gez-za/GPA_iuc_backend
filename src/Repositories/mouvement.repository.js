@@ -14,10 +14,22 @@ class MouvementRepository {
   }
 
   async findAll({ limit, offset, materiel_id, type }) {
-    let sql = `SELECT ms.*, m.designation, m.reference, p.nom, p.prenom 
+    let sql = `SELECT ms.*, 
+                json_build_object(
+                  'id', m.id,
+                  'designation', m.designation,
+                  'reference', m.reference
+                ) as materiel,
+                json_build_object(
+                  'id', u.uuid,
+                  'nom', p.nom,
+                  'prenom', p.prenom,
+                  'email', u.email
+                ) as operateur
                FROM mouvements_stock ms
                JOIN materiels m ON ms.materiel_id = m.id
-               JOIN profiles p ON ms.operateur_id = p.user_id
+               JOIN users u ON ms.operateur_id = u.uuid
+               LEFT JOIN profiles p ON u.uuid = p.user_id
                WHERE 1=1`;
     const values = [];
     let idx = 1;
@@ -57,10 +69,22 @@ class MouvementRepository {
   }
 
   async findById(id) {
-    const sql = `SELECT ms.*, m.designation, m.reference, p.nom, p.prenom 
+    const sql = `SELECT ms.*, 
+                  json_build_object(
+                    'id', m.id,
+                    'designation', m.designation,
+                    'reference', m.reference
+                  ) as materiel,
+                  json_build_object(
+                    'id', u.uuid,
+                    'nom', p.nom,
+                    'prenom', p.prenom,
+                    'email', u.email
+                  ) as operateur
                  FROM mouvements_stock ms
                  JOIN materiels m ON ms.materiel_id = m.id
-                 JOIN profiles p ON ms.operateur_id = p.user_id
+                 JOIN users u ON ms.operateur_id = u.uuid
+                 LEFT JOIN profiles p ON u.uuid = p.user_id
                  WHERE ms.id = $1::uuid`;
     const { rows } = await query(sql, [id]);
     return rows[0];

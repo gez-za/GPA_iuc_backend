@@ -10,14 +10,48 @@ class PanneRepository {
     `;
     const values = [vehicule_id, declarant_id, description, criticite, gps_latitude, gps_longitude, adresse_approx, photo_url];
     const { rows } = await query(sql, values);
-    return rows[0];
+    return this.findById(rows[0].id);
   }
 
-  async findAll({ limit, offset, statut, vehicule_id }) {
-    let sql = `SELECT p.*, v.immatriculation as vehicule_immat 
-               FROM pannes p 
-               JOIN vehicules v ON p.vehicule_id = v.id 
-               WHERE 1=1`;
+  // Récupérer toutes les pannes (avec filtres)
+  async findAll({ limit = 10, offset = 0, statut, vehicule_id }) {
+    let sql = `
+      SELECT p.*,
+             json_build_object(
+               'id', v.id,
+               'immatriculation', v.immatriculation,
+               'marque', v.marque,
+               'modele', v.modele,
+               'numero_chassis', v.numero_chassis,
+               'image', v.image
+             ) as vehicule,
+             json_build_object(
+               'id', u.uuid,
+               'nom', pr.nom,
+               'prenom', pr.prenom,
+               'telephone', pr.telephone,
+               'photo_url', pr.photo_url
+             ) as declarant,
+             (
+               SELECT json_build_object(
+                 'id', tu.uuid, 
+                 'nom', tpr.nom, 
+                 'prenom', tpr.prenom
+               )
+               FROM ordres_travail ot
+               JOIN techniciens t ON ot.technicien_id = t.id
+               JOIN users tu ON t.user_id = tu.uuid
+               JOIN profiles tpr ON tu.uuid = tpr.user_id
+               WHERE ot.panne_id = p.id
+               ORDER BY ot.created_at DESC
+               LIMIT 1
+             ) as technicien
+      FROM pannes p
+      JOIN vehicules v ON p.vehicule_id = v.id
+      LEFT JOIN users u ON p.declarant_id = u.uuid
+      LEFT JOIN profiles pr ON u.uuid = pr.user_id
+      WHERE 1=1`;
+
     const values = [];
     let idx = 1;
 
@@ -55,11 +89,45 @@ class PanneRepository {
     return parseInt(rows[0].count);
   }
 
+  // Récupérer une panne par son ID
   async findById(id) {
-    const sql = `SELECT p.*, v.immatriculation as vehicule_immat 
-                 FROM pannes p 
-                 JOIN vehicules v ON p.vehicule_id = v.id 
-                 WHERE p.id = $1::uuid`;
+    const sql = `
+      SELECT p.*,
+             json_build_object(
+               'id', v.id,
+               'immatriculation', v.immatriculation,
+               'marque', v.marque,
+               'modele', v.modele,
+               'numero_chassis', v.numero_chassis,
+               'image', v.image
+             ) as vehicule,
+             json_build_object(
+               'id', u.uuid,
+               'nom', pr.nom,
+               'prenom', pr.prenom,
+               'telephone', pr.telephone,
+               'photo_url', pr.photo_url
+             ) as declarant,
+             (
+               SELECT json_build_object(
+                 'id', tu.uuid, 
+                 'nom', tpr.nom, 
+                 'prenom', tpr.prenom
+               )
+               FROM ordres_travail ot
+               JOIN techniciens t ON ot.technicien_id = t.id
+               JOIN users tu ON t.user_id = tu.uuid
+               JOIN profiles tpr ON tu.uuid = tpr.user_id
+               WHERE ot.panne_id = p.id
+               ORDER BY ot.created_at DESC
+               LIMIT 1
+             ) as technicien
+      FROM pannes p
+      JOIN vehicules v ON p.vehicule_id = v.id
+      LEFT JOIN users u ON p.declarant_id = u.uuid
+      LEFT JOIN profiles pr ON u.uuid = pr.user_id
+      WHERE p.id = $1::uuid`;
+
     const { rows } = await query(sql, [id]);
     return rows[0];
   }
@@ -68,7 +136,7 @@ class PanneRepository {
     const fields = [];
     const values = [];
     let idx = 1;
-    const allowed = ['statut', 'criticite', 'description'];
+    const allowed = ['statut', 'criticite', 'description', 'photo_url', 'adresse_approx'];
 
     Object.entries(data).forEach(([key, val]) => {
       if (allowed.includes(key) && val !== undefined) {
@@ -81,7 +149,7 @@ class PanneRepository {
 
     const sql = `UPDATE pannes SET ${fields.join(', ')}, updated_at = NOW() WHERE id = $${idx}::uuid RETURNING *`;
     const { rows } = await query(sql, [...values, id]);
-    return rows[0];
+    return this.findById(id);
   }
 }
 

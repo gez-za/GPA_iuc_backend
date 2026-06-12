@@ -14,10 +14,23 @@ class DepensesRepository {
   }
 
   async findAll({ limit, offset, vehicule_id, type_depense, date_debut, date_fin }) {
-    let sql = `SELECT d.*, v.immatriculation, p.nom as createur_nom, p.prenom as createur_prenom 
+    let sql = `SELECT d.*, 
+                json_build_object(
+                  'id', v.id,
+                  'immatriculation', v.immatriculation,
+                  'marque', v.marque,
+                  'modele', v.modele
+                ) as vehicule,
+                json_build_object(
+                  'id', u.uuid,
+                  'nom', p.nom,
+                  'prenom', p.prenom,
+                  'email', u.email
+                ) as createur
                FROM depenses d
                JOIN vehicules v ON d.vehicule_id = v.id
-               JOIN profiles p ON d.created_by = p.user_id
+               JOIN users u ON d.created_by = u.uuid
+               LEFT JOIN profiles p ON u.uuid = p.user_id
                WHERE 1=1`;
     const values = [];
     let idx = 1;
@@ -44,6 +57,29 @@ class DepensesRepository {
 
     const { rows } = await query(sql, values);
     return rows;
+  }
+
+  async findById(id) {
+    const sql = `SELECT d.*, 
+                  json_build_object(
+                    'id', v.id,
+                    'immatriculation', v.immatriculation,
+                    'marque', v.marque,
+                    'modele', v.modele
+                  ) as vehicule,
+                  json_build_object(
+                    'id', u.uuid,
+                    'nom', p.nom,
+                    'prenom', p.prenom,
+                    'email', u.email
+                  ) as createur
+                 FROM depenses d
+                 JOIN vehicules v ON d.vehicule_id = v.id
+                 JOIN users u ON d.created_by = u.uuid
+                 LEFT JOIN profiles p ON u.uuid = p.user_id
+                 WHERE d.id = $1::uuid`;
+    const { rows } = await query(sql, [id]);
+    return rows[0];
   }
 
   async count({ vehicule_id, type_depense, date_debut, date_fin }) {

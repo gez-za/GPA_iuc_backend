@@ -40,4 +40,14 @@ router.put("/:id",
 
 router.delete("/:id", authorize("ADMIN", "DIRECTEUR"), vehicleController.delete);
 
+router.post("/:id/affecter", 
+    authorize("ADMIN", "CHEF_CHAUFFEUR"), 
+    vehicleController.affecterChauffeur
+);
+
+router.get("/:id/affectations", 
+    authorize("ADMIN", "DIRECTEUR", "CHEF_CHAUFFEUR"), 
+    vehicleController.getAffectations
+);
+
 module.exports = router;

@@ -1,8 +1,13 @@
 const depensesRepository = require("../Repositories/depenses.repository");
+const demandesRepository = require("../Repositories/demandes.repository");
 
 class DepensesService {
   async createDepense(data) {
-    return await depensesRepository.create(data);
+    const depense = await depensesRepository.create(data);
+    if (data.demande_id) {
+      await demandesRepository.update(data.demande_id, { statut: 'TERMINEE' });
+    }
+    return depense;
   }
 
   async listDepenses(params) {

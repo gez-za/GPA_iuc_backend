@@ -15,6 +15,10 @@ class PanneController {
 
   async getAll(req, res) {
     try {
+      // Si l'utilisateur est un chauffeur, il doit obligatoirement filtrer par véhicule
+      if (req.user.role === 'CHAUFFEUR' && !req.query.vehicule_id) {
+        return sendError(res, 403, "Accès refusé. Les chauffeurs doivent spécifier un véhicule.");
+      }
       const pannes = await panneService.listPannes(req.query);
       return sendSuccess(res, 200, "Pannes récupérées", { pannes });
     } catch (error) {
@@ -35,6 +39,17 @@ class PanneController {
     try {
       const panne = await panneService.updateStatut(req.params.id, req.body);
       return sendSuccess(res, 200, "Panne mise à jour", { panne });
+    } catch (error) {
+      return sendError(res, 500, error.message);
+    }
+  }
+
+  async diagnostic(req, res) {
+    try {
+      const data = { ...req.body };
+      if (!data.statut) data.statut = 'EN_DIAGNOSTIC';
+      const panne = await panneService.updateStatut(req.params.id, data);
+      return sendSuccess(res, 200, "Diagnostic enregistré avec succès", { panne });
     } catch (error) {
       return sendError(res, 500, error.message);
     }

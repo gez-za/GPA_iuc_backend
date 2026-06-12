@@ -1,4 +1,6 @@
 const vehicleRepository = require("../Repositories/vehicle.repository");
+const chauffeurRepository = require("../Repositories/chauffeur.repository");
+const userRepository = require("../Repositories/user.repository");
 
 /**
  * Service pour la gestion des véhicules.
@@ -17,7 +19,7 @@ class VehicleService {
     const vehicle = await vehicleRepository.create(vehicleData);
 
     if (chauffeur_id) {
-      await vehicleRepository.assignChauffeur(vehicle.id, chauffeur_id);
+      await this.assignChauffeur(vehicle.id, chauffeur_id);
     }
 
     return await this.getVehicle(vehicle.id);
@@ -77,7 +79,7 @@ class VehicleService {
     await vehicleRepository.update(id, vehicleData);
 
     if (chauffeur_id && chauffeur_id !== currentVehicle.chauffeur_id) {
-      await vehicleRepository.assignChauffeur(id, chauffeur_id);
+      await this.assignChauffeur(id, chauffeur_id);
     }
 
     return await this.getVehicle(id);
@@ -91,6 +93,44 @@ class VehicleService {
       throw error;
     }
     return true;
+  }
+
+  async assignChauffeur(vehiculeId, idProvided) {
+    let finalChauffeurId = null;
+
+    // 1. Est-ce que c'est un user_id qui a déjà un record chauffeur ?
+    const chauffeurByUser = await chauffeurRepository.findByUserId(idProvided);
+    if (chauffeurByUser) {
+      finalChauffeurId = chauffeurByUser.id;
+    } else {
+      // 2. Est-ce que c'est déjà un chauffeur_id valide ?
+      const chauffeurById = await chauffeurRepository.findById(idProvided);
+      if (chauffeurById) {
+        finalChauffeurId = chauffeurById.id;
+      } else {
+        // 3. Est-ce que c'est un user_id dont le record chauffeur est MANQUANT ?
+        const user = await userRepository.findById(idProvided);
+        if (user && (user.role === 'CHAUFFEUR' || user.role === 'CHEF_CHAUFFEUR')) {
+          // On crée le record manquant à la volée
+          const newChauffeur = await chauffeurRepository.upsert(idProvided, {
+            statut: 'DISPONIBLE'
+          });
+          finalChauffeurId = newChauffeur.id;
+        }
+      }
+    }
+
+    if (!finalChauffeurId) {
+      const error = new Error("Le chauffeur spécifié est introuvable ou n'a pas le bon rôle.");
+      error.statusCode = 404;
+      throw error;
+    }
+    
+    return await vehicleRepository.assignChauffeur(vehiculeId, finalChauffeurId);
+  }
+
+  async getVehicleAffectations(vehiculeId) {
+    return await vehicleRepository.getAffectationsHistory(vehiculeId);
   }
 }
 

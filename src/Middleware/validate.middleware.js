@@ -171,7 +171,11 @@ const demandeSchema = Joi.object({
 });
 
 const validateActionDemandeSchema = Joi.object({
-    statut: Joi.string().valid('VALIDE_ATELIER', 'VALIDE_DIRECTION', 'REJETE', 'TERMINE', 'ANNULE').required(),
+    statut: Joi.string().valid(
+      'VALIDEE_ATELIER', 'REJETEE_ATELIER', 
+      'VALIDEE_DIRECTION', 'REJETEE_DIRECTION', 
+      'BON_GENERE', 'DECAISSEE', 'TERMINEE'
+    ).required(),
     numero_bon: Joi.string().max(50).optional(),
     quantite_accordee: Joi.number().min(0).optional(),
     date_emission_bon: Joi.date().iso().optional(),
